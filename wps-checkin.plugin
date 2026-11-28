@@ -1,0 +1,13 @@
+#!name=WPS每日签到
+#!desc=WPS Office 每日签到 + 福利中心任务：每日签到、打卡领会员、天天抽奖、会员试用申请、限量爆款领取、小程序打卡，全部开启，每天 10:00 自动跑
+#!author=MaYIHEI
+#!homepage=https://github.com/MaYIHEI/paperclip/tree/main/app/wps
+
+[MITM]
+hostname = personal-act.wps.cn
+
+[Script]
+# 抓 wps_sid：打开 WPS APP → 进任意活动页（任务中心 / 福利中心「天天领福利」）停留 1 秒，收到「✅ WPS Cookie 获取成功」即抓到
+http-request ^https://personal-act\.wps\.cn/activity-rubik/activity/page_info script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/wps/wps.cookie.js, requires-body=false, tag=WPS Cookie, img-url=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png
+# 每天 10:00 自动签到 + 做完福利中心全部任务（活动 10 点开抢）
+cron "0 10 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/wps/wps.js, tag=WPS签到, timeout=120, img-url=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png
