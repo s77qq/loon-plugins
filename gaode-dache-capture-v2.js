@@ -1,10 +1,11 @@
-// 高德打车签到 - 抓凭证（v4：保留完整必要请求头，含 cookie / x-* 等）
+// 高德打车签到 - 抓凭证（v4.1：排除含 design 的皮肤接口，只抓真正的签到请求）
 (function () {
   var url = ($request && $request.url) || "";
-  if (!/sign|check-?in|qiandao/i.test(url)) {
+  if (/design/i.test(url) || !/(do_sign|check-?in|qiandao)/i.test(url)) {
     $done({});
     return;
   }
+  console.log("[高德抓包] 命中签到请求: " + url);
   var headers = {};
   var src = $request.headers || {};
   var skip = { "host": 1, "content-length": 1, "connection": 1, "accept-encoding": 1 };
