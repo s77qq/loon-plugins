@@ -19,11 +19,35 @@
     return;
   }
   var method = (cred.method || "POST").toUpperCase();
+  var nowSec = String(Math.floor(Date.now() / 1000));
+  var nowMs = String(Date.now());
+  function refreshTs(str) {
+    if (!str || typeof str !== "string") return str;
+    return str
+      .replace(/([?&](?:ts|timestamp)=)(\d{10,13})/gi, function (_, p, v) {
+        return p + (v.length >= 13 ? nowMs : nowSec);
+      })
+      .replace(/("(?:ts|timestamp)"\s*:\s*"?)(\d{10,13})("?)/gi, function (_, p, v, s) {
+        return p + (v.length >= 13 ? nowMs : nowSec) + s;
+      });
+  }
+  var reqUrl = refreshTs(cred.url);
+  var reqBody = method === "GET" ? undefined : refreshTs(cred.body || "");
+  var reqHeaders = {};
+  var rawHeaders = cred.headers || {};
+  for (var hk in rawHeaders) {
+    if (!Object.prototype.hasOwnProperty.call(rawHeaders, hk)) continue;
+    var hv = rawHeaders[hk];
+    if (/^(ts|timestamp|x-ts)$/i.test(hk) && /^\d{10,13}$/.test(String(hv))) {
+      hv = String(hv).length >= 13 ? nowMs : nowSec;
+    }
+    reqHeaders[hk] = hv;
+  }
   var opts = {
-    url: cred.url,
+    url: reqUrl,
     method: method,
-    headers: cred.headers || {},
-    body: method === "GET" ? undefined : (cred.body || "")
+    headers: reqHeaders,
+    body: reqBody
   };
   var fn = method === "GET" ? $httpClient.get : $httpClient.post;
   fn.call($httpClient, opts, function (error, response, data) {
