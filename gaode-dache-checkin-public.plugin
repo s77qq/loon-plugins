@@ -1,0 +1,13 @@
+#!name=高德打车签到（现成版）
+#!desc=用 wf021325 的公开脚本：打开福利中心自动抓凭证，每天 08:00 自动签
+#!author=wf021325
+
+[Script]
+# 抓凭证：打开高德打车/福利中心时触发，存 userId/adiu/sessionid（不用点签到）
+http-response ^https://(m5(-zb)?|dache)\.amap\.com/(ws/yuece/(act|openapi/activity/current)/query|common/(alipaymini|wxmini)\?_ENCRYPT=) script-path=https://raw.githubusercontent.com/wf021325/qx/main/task/ampDache.js, requires-body=true, tag=高德打车签到-抓凭证
+
+# 每天 08:00 自动签到（脚本每次现算签名、现取时间，不重放旧请求）
+cron "0 8 * * *" script-path=https://raw.githubusercontent.com/wf021325/qx/main/task/ampDache.js, tag=高德打车签到
+
+[MITM]
+hostname = *.amap.com
