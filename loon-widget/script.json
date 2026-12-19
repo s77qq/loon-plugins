@@ -1,1 +1,1 @@
-{"name":"Loon Widget","version":"1.0.0","description":"Loon node, latency, traffic, mode switch","author":{"name":"XiaoQ"},"entry":"index.tsx","icon":"gauge.with.dots.needle.67percent","color":"rgba(10,132,255,1)","runInApp":false,"localizedNames":{"zh":"Loon小组件"}}
+{"author":{"name":"s77qq"},"color":"rgba(255,69,58,1)","description":"Loon node, latency, exit IP, unlock, mode and node switch","entry":"index.tsx","icon":"gauge.with.dots.needle.67percent","localizedNames":{"zh":"Loon小组件"},"name":"Loon Widget","runInApp":false,"version":"2.0.0"}
