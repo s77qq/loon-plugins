@@ -79,3 +79,21 @@ export function getPrefs(): Prefs {
   return raw ? { ...base, ...JSON.parse(raw) } : base
 }
 export function setPrefs(p: Prefs) { AppStorage.set(PREFS_KEY, JSON.stringify(p)) }
+
+// 流量: 订阅链接存本地, 读 Subscription-Userinfo, 缓存1小时
+export type Traffic={used:number,total:number,expire?:number}
+export async function loadTraffic():Promise<Traffic|null>{
+  const url=AppStorage.get<string>('loonwidget.sub')||''
+  if(!url) return null
+  const raw=AppStorage.get<string>('loonwidget.traffic')
+  if(raw){const c=JSON.parse(raw);if(Date.now()-c.t<3600000)return c.v}
+  try{
+    const r=await fetch(url,{timeout:15,headers:{'User-Agent':'Loon/3.2.4'}})
+    const h=r.headers?.get?.('subscription-userinfo')||r.headers?.get?.('Subscription-Userinfo')||''
+    const m=(k:string)=>Number(h.match(new RegExp(k+'=(\\d+)'))?.[1]||0)
+    const v={used:m('upload')+m('download'),total:m('total'),expire:m('expire')}
+    if(v.total)AppStorage.set('loonwidget.traffic',JSON.stringify({t:Date.now(),v}))
+    return v.total?v:null
+  }catch(e){return raw?JSON.parse(raw).v:null}
+}
+export const fmtGB=(n:number)=>(n/1073741824).toFixed(1)+'GB'

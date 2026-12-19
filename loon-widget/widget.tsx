@@ -1,7 +1,7 @@
 // Loon小组件: 小号 / 中号 / 大号, 白色跟系统深浅色, 左对齐紧凑排版
 import { VStack, HStack, Text, Button, Image, Spacer, RoundedRectangle, Widget } from 'scripting'
 import { ModeIntent, SyncIntent } from './app_intents'
-import { loadLoon, getPrefs, MODES, modeName, type LoonData } from './data'
+import { loadLoon, loadTraffic, fmtGB, getPrefs, MODES, modeName, type LoonData, type Traffic } from './data'
 
 const T1 = { light: '#1C1C1E', dark: '#FFFFFF' }
 const T2 = { light: '#6E6E73', dark: '#98989F' }
@@ -52,7 +52,7 @@ function UnlockRow(props: { data: LoonData }) {
     </HStack>
   )
 }
-function View(props: { data: LoonData | null; error: string }) {
+function View(props: { data: LoonData | null; error: string; traffic?: Traffic | null }) {
   const family = Widget.family
   const small = family === 'systemSmall'
   const large = family === 'systemLarge'
@@ -111,6 +111,7 @@ function View(props: { data: LoonData | null; error: string }) {
         </VStack>
       ) : null}
 
+      {props.traffic && !small ? <Text font={11} foregroundStyle={T2} lineLimit={1}>{`流量 ${fmtGB(props.traffic.used)} / ${fmtGB(props.traffic.total)} · 剩 ${fmtGB(props.traffic.total-props.traffic.used)}`}</Text> : null}
       {!d ? <Text font={11} foregroundStyle={T2} lineLimit={2}>在 Loon 里装上「Loon小组件」插件并打开, 再点同步</Text> : null}
 
       <Spacer />
@@ -124,7 +125,8 @@ async function main() {
   const param = Number(Widget.parameter)
   const refresh = param > 0 ? param : prefs.refresh
   const { data, error } = await loadLoon().catch(e => ({ data: null, error: String(e) }))
-  Widget.present(<View data={data} error={error} />, {
+  const traffic = await loadTraffic().catch(() => null)
+  Widget.present(<View data={data} error={error} traffic={traffic} />, {
     policy: 'after',
     date: new Date(Date.now() + refresh * 60000),
   })

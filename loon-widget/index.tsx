@@ -1,7 +1,7 @@
 // Loon小组件 App 页: 同步 / 切模式 / 选节点 / 更多设置 / 预览
 import {
   VStack, HStack, Text, Button, Image, Spacer, ScrollView, Picker, Toggle,
-  Navigation, Script, Widget, RoundedRectangle, useState, useEffect,
+  Navigation, Script, Widget, RoundedRectangle, TextField, Storage, useState, useEffect,
 } from 'scripting'
 import { loadLoon, setLoon, getPrefs, setPrefs, MODES, modeName, type LoonData, type Prefs } from './data'
 
@@ -123,6 +123,7 @@ function App() {
           <Toggle title="显示 IP" value={prefs.showIP} onChanged={(v: boolean) => savePrefs({ ...prefs, showIP: v })} />
           <Toggle title="显示解锁" value={prefs.showUnlock} onChanged={(v: boolean) => savePrefs({ ...prefs, showUnlock: v })} />
           <Text font={12} foregroundStyle="secondaryLabel">桌面小组件长按编辑, 参数填分钟数也能改刷新间隔。白色跟系统深浅色走。</Text>
+          <TextField title="订阅链接(看流量)" value={(Storage as any).get?.('loonwidget.sub')||''} onChanged={(v:string)=>{(Storage as any).set?.('loonwidget.sub',v);(Storage as any).remove?.('loonwidget.traffic')}} />
           <Button title="在 Loon 里导入插件" action={() => { Safari.openURL(`loon://import?plugin=${encodeURIComponent(PLUGIN_URL)}`) }} />
         </Card>
       </VStack>
