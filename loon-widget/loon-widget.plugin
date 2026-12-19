@@ -1,9 +1,0 @@
-#!name=Loon小组件
-#!desc=给 Scripting「Loon小组件」提供数据
-#!author=s77qq
-
-[Script]
-http-request ^http://(1\.1\.1\.1|8\.8\.8\.8)/loon-widget/(data|set) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/loon-widget/loon-widget.js, timeout=30, tag=Loon小组件数据
-
-[MITM]
-hostname = 1.1.1.1, 8.8.8.8
