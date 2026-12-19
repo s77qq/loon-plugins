@@ -46,7 +46,7 @@ function UnlockRow(props: { data: LoonData }) {
           foregroundStyle={m.status === 'yes' ? GREEN : m.status === 'partial' ? ORANGE : T2}
           padding={{ horizontal: 7, vertical: 3 }}
           background={<RoundedRectangle cornerRadius={7} style="continuous" fill={CARD} />}
-        >{`${m.name} ${m.status === 'yes' ? '✓' : m.status === 'partial' ? '◐' : '✗'}`}</Text>
+        >{`${m.name==='Netflix'?'🎬':m.name==='YouTube'?'▶️':'🤖'} ${m.name} ${m.status === 'yes' ? '✓' : m.status === 'partial' ? '◐' : '✗'}`}</Text>
       ))}
       <Spacer />
     </HStack>
