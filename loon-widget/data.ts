@@ -1,7 +1,7 @@
 // Loon小组件共用: 读插件数据 + 设置
 import { fetch } from 'scripting'
 
-const AppStorage = Storage as unknown as {
+const AppStorage = ((globalThis as any).Storage ?? {get:()=>null,set:()=>{},remove:()=>{}}) as unknown as {
   get<T = unknown>(key: string): T | null
   set(key: string, value: unknown): void
   remove(key: string): void
