@@ -1,8 +1,9 @@
 #!name=Loon小组件
-#!desc=给 Scripting「Loon小组件」提供数据: 当前节点、延迟、出口 IP、解锁, 小组件可切模式和选节点。数据地址 http://1.1.1.1/loon-widget/data
+#!desc=给 Scripting「Loon小组件」提供数据
 #!author=s77qq
-#!homepage=https://github.com/s77qq/loon-plugins/tree/main/loon-widget
-#!tag=小组件, 节点
 
 [Script]
-request if ${url} ~= /^http:\/\/(1\.1\.1\.1|8\.8\.8\.8)\/loon-widget\/(data|set)(\?|$)/i then script("https://raw.githubusercontent.com/s77qq/loon-plugins/main/loon-widget/loon-widget.js") with tag="Loon小组件数据", img_url="gauge.with.dots.needle.67percent.system", timeout=30
+http-request ^http://(1\.1\.1\.1|8\.8\.8\.8)/loon-widget/(data|set) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/loon-widget/loon-widget.js, timeout=30, tag=Loon小组件数据
+
+[MITM]
+hostname = 1.1.1.1, 8.8.8.8
