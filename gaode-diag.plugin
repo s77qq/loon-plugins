@@ -1,0 +1,6 @@
+#!name=高德签到诊断
+#!desc=打开福利中心看当前活动ID
+[Script]
+http-response ^https://(m5(-zb)?|dache)\.amap\.com/(ws/yuece/(act|openapi/activity/current)/query|common/(alipaymini|wxmini)\?_ENCRYPT=) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-diag.js, requires-body=true, tag=高德诊断
+[MITM]
+hostname = *.amap.com
