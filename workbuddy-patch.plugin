@@ -1,0 +1,12 @@
+#!name=WorkBuddy 直连伪装
+#!desc=为 www.workbuddy.ai/v2 自动补齐会话校验头与首条 system 消息，兼容 Minis 等 OpenAI 客户端
+#!author=s77qq
+
+[Argument]
+uid = input,"",tag=WorkBuddy User ID,desc=可选；填入自己的 X-User-Id
+
+[Script]
+http-request ^https:\/\/www\.workbuddy\.ai\/v2\/chat\/completions script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/workbuddy-patch.js, requires-body=true, timeout=10, tag=WorkBuddy直连伪装, argument=[{uid}]
+
+[Mitm]
+hostname = www.workbuddy.ai
