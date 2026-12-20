@@ -17,22 +17,46 @@ function uuidv4() {
   });
 }
 
+function cleanUid(value) {
+  if (typeof value !== "string") return "";
+  const val = value.trim();
+  // Defensively reject stringified objects and placeholder values
+  if (!val || val === "[object Object]" || val === "undefined" || val === "null") {
+    return "";
+  }
+  return val;
+}
+
 function readUid() {
+  let arg;
+  try {
+    arg = $argument;
+  } catch (e) {
+    return "";
+  }
+
+  if (typeof arg === "undefined" || arg === null) return "";
+
+  // Loon may pass [Argument] values as a JS object, e.g. { uid: "..." }
+  if (typeof arg === "object") {
+    return typeof arg.uid === "string" ? cleanUid(arg.uid) : "";
+  }
+
   let raw = "";
   try {
-    if (typeof $argument !== "undefined" && $argument !== null) {
-      raw = String($argument).trim();
-    }
+    raw = String(arg).trim();
   } catch (e) {
     return "";
   }
   if (!raw) return "";
+  // Defensively reject a stringified object
+  if (raw === "[object Object]") return "";
 
   // JSON form: {"uid":"..."}
   if (raw.charAt(0) === "{") {
     try {
       const obj = JSON.parse(raw);
-      if (obj && typeof obj.uid === "string") return obj.uid.trim();
+      if (obj && typeof obj.uid === "string") return cleanUid(obj.uid);
     } catch (e) {
       // Fall through to key=value parsing
     }
@@ -49,9 +73,9 @@ function readUid() {
       val = val.slice(1, -1).trim();
     }
     try {
-      return decodeURIComponent(val).trim();
+      return cleanUid(decodeURIComponent(val));
     } catch (e) {
-      return val;
+      return cleanUid(val);
     }
   }
 
@@ -59,7 +83,7 @@ function readUid() {
   if (/^(?:[a-z0-9_-]+)=/i.test(raw)) return "";
 
   // Plain string form
-  return raw;
+  return cleanUid(raw);
 }
 
 const uid = readUid();
