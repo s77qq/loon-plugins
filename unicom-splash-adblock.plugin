@@ -1,0 +1,6 @@
+#!name=联通开屏去广告
+#!desc=拦截中国联通App开屏广告域名 smartad.10010.com 和 ad.10010.com
+#!author=s77qq
+[Rule]
+DOMAIN,smartad.10010.com,REJECT
+DOMAIN-SUFFIX,ad.10010.com,REJECT
