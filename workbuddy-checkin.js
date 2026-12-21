@@ -21,9 +21,19 @@ if (typeof $request !== "undefined") {
     if (c.cookie) headers.Cookie = c.cookie;
     $httpClient.post({url: "https://copilot.tencent.com/v2/billing/meter/daily-checkin", headers, body: "{}"}, (err, resp, data) => {
       let msg = err ? "网络错误" : "签到失败";
-      try { const j = JSON.parse(data); if (j.code === 0) msg = "签到成功，积分已到账"; else msg = j.msg || msg; } catch(e) {}
-      $notification.post("WorkBuddy签到", "", msg);
-      $done();
+      try { const j = JSON.parse(data); if (j.code === 0) msg = "签到成功"; else msg = j.msg || msg; } catch(e) {}
+      $httpClient.post({url: "https://copilot.tencent.com/v2/billing/meter/checkin-activity-status", headers, body: "{}"}, (e2, r2, d2) => {
+        try {
+          const j = JSON.parse(d2); const d = (j.data && j.data.data) || j.data || {};
+          const parts = [msg];
+          if (d.today_credit != null) parts.push("今日+" + d.today_credit);
+          if (d.streak_days != null) parts.push("连签" + d.streak_days + "天");
+          if (d.total_credits != null) parts.push("累计" + d.total_credits);
+          msg = parts.join("，");
+        } catch(e) {}
+        $notification.post("WorkBuddy签到", "", msg);
+        $done();
+      });
     });
   }
 }
