@@ -20,7 +20,9 @@ if (typeof $request !== "undefined") {
     if (c.auth) headers.Authorization = c.auth;
     if (c.cookie) headers.Cookie = c.cookie;
     $httpClient.post({url: "https://copilot.tencent.com/v2/billing/meter/daily-checkin", headers, body: "{}"}, (err, resp, data) => {
-      $notification.post("WorkBuddy签到", err ? "网络错误" : "", err ? "" : (data || "").slice(0, 120));
+      let msg = err ? "网络错误" : "签到失败";
+      try { const j = JSON.parse(data); if (j.code === 0) msg = "签到成功，积分已到账"; else msg = j.msg || msg; } catch(e) {}
+      $notification.post("WorkBuddy签到", "", msg);
       $done();
     });
   }
