@@ -38,9 +38,7 @@ $.messages = [];
 async function main() {
     intRSA(), intCryptoJS();
     const list = [
-        {"name": "微信端", "node": "wechatMP", "channel": "h5_common", "actID": "53A31cHhhPJ", "playID": "53A3fQm9AM7"},
-        {"name": "APP端", "node": "Amap", "channel": "amap", "actID": "5DRBxfzndQq", "playID": "5DRBxfFiaXN"},
-        {"name": "支付宝", "node": "alipayMini", "channel": "alipay_mini", "actID": "53wHnt77TQ5", "playID": "53wHtx24q7u"}
+                {"name": "APP端", "node": "amap", "channel": "amap", "actID": "5DRBxfzndQq", "playID": "5DRBxfFiaXN"}
     ];
     for (const index of list) {
         if (await checkIn(index)) {
@@ -95,7 +93,7 @@ function getReq(l) {
 //查询
 async function checkIn(list) {
     list.addbody = {"playTypes": "dailySign", "playIDs": list.playID};
-    list.url = 'https://m5.amap.com/ws/car-place/show?'
+    list.url = 'https://m5-zb.amap.com/ws/car-place/show?'
     const {code, data, message} = await httpRequest(getReq(list));
     if (code == '1') {
         if (!data.actID) {
@@ -121,7 +119,7 @@ async function checkIn(list) {
 //签到
 async function signIn(list) {
     list.addbody = {playID: list.playID, signTerm: $.signTerm, signType: "1", signDay: $.signDay, div: ""};
-    list.url = 'https://m5.amap.com/ws/alice/activity/daily_sign/do_sign?';
+    list.url = 'https://m5-zb.amap.com/ws/car-place/activity/daily_sign/do_sign?';
     const {code, message} = await httpRequest(getReq(list));
     _msg = `${list.name}->签到: ${code === '1' ? '签到成功' : message}`;
     pushMsg(_msg)
