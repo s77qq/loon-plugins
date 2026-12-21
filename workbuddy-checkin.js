@@ -19,10 +19,9 @@ if (typeof $request !== "undefined") {
   const cookie = h.Cookie || h.cookie || "";
   if (auth || cookie) {
     const val = JSON.stringify({auth, cookie, ua: h["User-Agent"] || ""});
-    if ($persistentStore.read(KEY) !== val) {
+    const first = !$persistentStore.read(KEY);
       $persistentStore.write(val, KEY);
-      $notification.post("WorkBuddy签到", "凭证已抓取", "每天自动签到");
-    }
+      if (first) $notification.post("WorkBuddy签到", "凭证已抓取", "每天自动签到");
   }
   $done({});
 } else {
