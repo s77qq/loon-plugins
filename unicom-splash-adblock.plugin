@@ -1,6 +1,22 @@
 #!name=联通开屏去广告
-#!desc=拦截中国联通App开屏广告域名 smartad.10010.com 和 ad.10010.com
+#!desc=联通App开屏去广告+首页/我的页/商城精简去营销，脚本源自 yisaings/surge 中国联通精简
 #!author=s77qq
 [Rule]
 DOMAIN,smartad.10010.com,REJECT
 DOMAIN-SUFFIX,ad.10010.com,REJECT
+DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT
+DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT
+DOMAIN,mssdk.volces.com,REJECT
+DOMAIN,tnc3-alisc1.zijieapi.com,REJECT
+DOMAIN,sf3-fe-tos.pglstatp-toutiao.com,REJECT
+DOMAIN,playback.newbuy.chinaunicom.cn,REJECT
+DOMAIN,sessions.bugsnag.com,REJECT
+DOMAIN,api.share.mob.com,REJECT
+DOMAIN,cfgc.zztfly.com,REJECT
+DOMAIN,upc.zztfly.com,REJECT
+[Script]
+http-response ^https://(m\.client\.10010\.com|m\.10010\.com|card\.10010\.com)/.*(queryIndexWaterfall|getServiceHomeMarketingBits|queryIndexExclusiveOffers|queryOMO|homefusion/fuInter|navHome|copywritingAdvertisement|myRecommend|queryPushMessage|homePopUpActivityNew|query517Active|searchDiscoverListExpress|searchScrollWord|queryNewHomePageidShowData|waterfallFlow|newFirstPage|serviceReminder|myColorfulRingtone|myPoints|myWallet|newUserInfo|getDeviceInfo|precisionKeyAndActivity|aggregateFloorData|aggregateFloorConfig|queryUserInfoSeven|queryCfig|queryBroadbandRenewalData|smartHome|unicomCulture|topBanner|activityShow|topTerminalShow|brandFloor|brandZone|terminalGoods|FlowWindowAndBanner|searchRecommend|navMenuList|findIconInfo|queryIndexCfig) script-path=https://raw.githubusercontent.com/yisaings/surge/main/10010/10010NoAds.js?v=10, requires-body=true, tag=联通精简
+http-response ^https://img\.client\.10010\.com/(myinfo12/js/chunk-|homejingxuan12/js/(omoQianrenqianmian|homeView)|homeMarketCom/js/homeView) script-path=https://raw.githubusercontent.com/yisaings/surge/main/10010/10010NoAds.js?v=10, requires-body=true, tag=联通精简兜底
+http-request ^https://m\.client\.10010\.com/yisa-clean-settings script-path=https://raw.githubusercontent.com/yisaings/surge/main/10010/10010NoAds.js?v=10, tag=联通精简开关
+[MITM]
+hostname = m.client.10010.com, m.10010.com, card.10010.com, img.client.10010.com
