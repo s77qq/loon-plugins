@@ -132,6 +132,7 @@ DOMAIN-SUFFIX,cc.10010.com,REJECT
 URL-REGEX,^https://card\.10010\.com/terminalPro/homepage,REJECT
 URL-REGEX,^https://m\.client\.10010\.com/clientIndex/api/v1/index/getLiveLink,REJECT
 URL-REGEX,^https://m\.client\.10010\.com/mobileService/activity/homePopUpActivityNew\.htm,REJECT
+URL-REGEX,^https://img\.client\.10010\.com/homejingxuan12/,REJECT
 
 [Rewrite]
 response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/search_service\/search\/searchScrollWord(?:\?.*)?$/ then response.json.jq(`. as $o | reduce (keys_unsorted[] | select(. != "code" and . != "message")) as $k ($o; .[$k] = [])`)
