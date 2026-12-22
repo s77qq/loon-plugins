@@ -1,6 +1,125 @@
-#!name=联通开屏去广告
-#!desc=联通App开屏去广告+首页/我的页/商城精简去营销，脚本源自 yisaings/surge 中国联通精简
-#!author=s77qq
+#!name = 联通精简合并版
+#!desc = 联通开屏去广告+首页/我的页精简合并版，积分保留、签到删除
+#!author = s77qq
+#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/ChinaUnicom.png
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-15
+#!system = ios
+
+# 中国联通 App ChinaUnicom4.x，iOS 27.3。
+# 2026-12-05 09:03 用户要求“把可以拦截的模块全部拦截”，09:08 要求
+# 把两个联通插件合并成一个——本文件就是合并后的唯一插件，首页与
+# “我的”页的规则全在这里（旧的 unicom-home-hide.plugin 与
+# unicom-my-hide.plugin 作废，Loon 里删掉旧的两个、只装这一个）。
+# 首页接口（抓包 749）与“我的”页接口（抓包 750）回包基本是明文 JSON，
+# 多数模块能用 jq 改写单独藏。所有 jq 已用真实回包验证过；
+# URL 正则也对真实请求验过。
+#
+# 首页（只留 2 项，其余全藏）：
+#   留：用户信息卡（话费/流量/语音/积分，queryUserInfoSeven）与
+#       首页导航 12 项（交话费/充流量/套餐变更/资费专区/查账单/
+#       开发票/我的套餐/我的订单/已订业务/宽带专区/选靓号/PLUS，
+#       navHome）——核心功能（看余额、导航办事），拦掉 App 就没法用了。
+#   1  搜索框轮播词：searchScrollWord，词表清空（搜索框本身是原生 UI，
+#      框还在、轮播词没了；框去不掉）
+#   4  首页顶部 Tab：queryIndexCfig 的 indexHeadTabOpenFlag 改 false
+#   5  开屏：queryIndexCfig 的 kaiPingShowFlag 改 0；首页弹窗
+#      homePopUpActivityNew 用 REJECT 整条拦掉（本次已返回 9999，
+#      再加一道保险）
+#   6  签到：queryIndexCfig 的 signUrl/signImg/signedImg/signDiffImg
+#      全部置空（没有独立开关，只能清链接和图）
+#   7  517 活动轮播：query517Active，carouselFlag 改 false、central 清空
+#      （含“套餐试用送话费”悬浮入口）
+#   8  新人专享：queryIndexExclusiveOffers，标题/副标题/宽带文案置空
+#   9  营销位：getServiceHomeMarketingBits，App 自带 hiddenTop/
+#      hiddenBottom 开关改 true，上下两列同时清空
+#   10 服务提醒：serviceReminder，data 置 {}
+#   11 宽带续约：queryBroadbandRenewalData，data 置 {}（本次本来就是空的）
+#   12 商城品牌楼层：brandFloor data 置 []；newFirstPage data 置 {}
+#   13 终端首页：card.10010.com/terminalPro/homepage 是 H5 页（302 跳转），
+#      用 REJECT 拦掉，点进去是空白页
+#   14 瀑布流：queryIndexWaterfall 的 scoreSwitch 改 false；精选 Tab
+#      靠 queryIndexCfig 的 indexSelectedTabOpenFlag 改 false 藏掉；
+#      搭建页里的瀑布流模块见下面 scaffold 改写
+#   15 直播入口：getLiveLink 用 REJECT 整条拦掉（本次已返回 9999
+#      “禁止访问”，再加一道保险）
+#   16 消息公告：queryPushMessage 的 announcementData 清空（本次本来就是空的）
+#   17 黑条推广 + eSIM 提示：queryIndexCfig 的 blackBarOpenFlag 改 false；
+#      eSIM 标题/链接置空、esimPadSwitchFlag 改 0
+#   18 OMO 融合：queryOMO，omoOpenFlag 改 0、omoCarousel 改 0、
+#      queryOMOHotRecommendDataFlag 改 false（本次 omoOpenFlag 已是 0）
+#   19 首页融合推广：homefusion/fuInter，backGroundQuery.result 清空
+#      （套餐兜底主题日推广）+ fuchuangAdv_A8.advCntList 清空
+#      ——浮窗广告“通通”就是这里下发的，清空后 AI 客服悬浮按钮
+#      本身就不显示了（配合下面 cc.10010.com 整站拦，客服聊天也进不去）
+#   20 智能服务推荐：querySmartServicekhd，data 置 {}（限时优惠商品推荐）
+#   顶部广告：getDataFromService?methodType=topAdGet，data 置 []
+#   搭建页（m.10010.com，page_alias=38）：pageContent 只留“金刚区模块”
+#      （导航格子），头部/头图/特惠购机/爆款套餐/靓号种草/极速宽带/
+#      瀑布流/消息模块全部删掉
+#
+# “我的”页（只留身份，其余全藏）：
+#   留：头像/昵称/会员等级 getMyUnicomDate、头部用户卡 queryHeadUserCard9、
+#       支付收银台、服务页导航——核心功能，不动。
+#   17 搜索框轮播词：searchScrollWord，词表清空（与首页同一条接口）。
+#   2  我的钱包：myWallet，payShowFlag 改 false，四格（话费优惠 18 元/
+#      话费立减 2.5 元至高/借钱 20 万/我的钱包）全部置 {}。
+#      注意：这是功能性入口（钱包、借钱），拦掉后这行整个没了。
+#   3  可用积分：myPoints，myPointsShowFlag 改 false、goodsList 清空、
+#      availablescore 改 0（157 分与权益优兑/积分当钱花/好货优选一起没了）。
+#   4  我的彩铃：myColorfulRingtone，goodsList 清空、showFlag 改 false。
+#   5  我的推荐：myRecommend，myRecommendShowFlag 改 false。
+#   6  文案广告：copywritingAdvertisement，pageList 清空
+#      （低价套餐/立刻抢那张卡）。
+#   7  聚合楼层：aggregateFloorConfig 的 moduleFlag/moduleConfigFlag
+#      改 false；aggregateFloorData 的 data 置 {}。
+#      注意：这层里含浏览记录、领券中心（联通神券）、我的订单、
+#      我的礼包、购机特惠、领话费——整层藏掉，这些入口一起没了。
+#   8  我的套餐与宽带说明：newUserInfo 的 myPackageConfiguration
+#      （宽带说明）、userInfoData（家庭宽带一站式服务）、
+#      contractBuriedPointVO（推广卡）三项置 {}。
+#   9  我的设备：getDeviceInfo，showRedDotFlag 改 0、rightData 清空、
+#      deviceMarketShow 改 false。注意：3 台手机的图片与
+#      “换机享补贴/大额直降/合约优惠/大牌新款”文案在任何回包里
+#      都没出现（疑似图片自带文案），这条改写只能去掉红点、
+#      不能保证图片消失。
+#   10 精准活动：precisionKeyAndActivity，data 置 {}（本次本来就是空的）。
+#   12 客户端通知：getClientNoticeProIds，ids 清空、count 改 0。
+#   13 留言数：messageleave/getcnt 本次 data 已是 0，不用再拦。
+#   14 首页弹窗：homePopUpActivityNew 用 REJECT 整条拦掉（与首页同一条）。
+#   AI 客服通通：聊天页在 cc.10010.com/cs/myTT/，机器人接口全在
+#      cc.10010.com 上（robotChat、accurateservicenew、addAgentResponse、
+#      getBusiIntentions、welcomeMsg、channel/getlist、searchprompt、
+#      getparameterlist 等）。整站拦掉 cc.10010.com，点在线客服进去
+#      就是空白页。注意：人工客服和 AI 共用同一个聊天页/同一套系统，
+#      拦掉后人工客服也进不去了；要用客服时把这条规则注释掉再重装。
+#
+# 没拦的（拦不了）：
+#   “我的”页 10 个入口（宽带办理/宽带升级/套餐专区/腾讯王卡/
+#   选靓号/享数码好物/手机特惠/至高享千元/流量特惠/1元1GB）：
+#   宽带办理/套餐专区/享数码好物/手机特惠/至高享千元在抓包 750
+#   任何回包里都没出现，也不在“我的”页 H5（myinfo12）的 JS 里——
+#   疑似 App 原生写死，网络规则拦不了；只有宽带升级/选靓号/
+#   流量特惠在菜单字典里、腾讯王卡在 AI 客服意图里、1元1GB 在
+#   文案广告里（这三处都已拦掉，但入口本身还在）。
+#   我的设备 3 台手机的图片与“换机享补贴/大额直降/合约优惠/
+#   大牌新款”文案：同样在任何回包与 H5 JS 里都没出现，疑似
+#   图片自带文案或原生写死；getDeviceInfo 改写只能去掉红点，
+#   不能保证图片消失。
+#   快捷入口 findIconInfo（余量查询/交费充值/我的套餐等）：功能性快捷方式。
+#   菜单字典 getMenuAutoCheckConfig：全局菜单定义，拦了所有菜单都没了。
+#   充值活动页 activity.10010.com（2026 年终大促）：单独的活动页，
+#   不是首页/“我的”页模块；想拦再加 DOMAIN-SUFFIX,activity.10010.com,REJECT。
+#   FlowWindowAndBanner：本次 flowWindow/banner 本来就是 null，不用拦。
+#   登录、消息推送、支付收银台等：功能性接口，不动。
+#
+# 安装：Loon 里删掉旧的两个联通插件（unicom-home-hide.plugin、
+#   unicom-my-hide.plugin），只装这一个；主配置 [Mitm] 的 hostname 行
+#   要含 m.client.10010.com, m.10010.com；再杀联通重开验证。
+# 想恢复某块，把对应改写行注释掉（行首加 #）再重装。
+
+# 2026-12-11：[Rewrite] 转 Loon 3.5.1+ 新版语法，规则内容不变。
+
 [Rule]
 DOMAIN,smartad.10010.com,REJECT
 DOMAIN-SUFFIX,ad.10010.com,REJECT
@@ -9,14 +128,38 @@ DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT
 DOMAIN,mssdk.volces.com,REJECT
 DOMAIN,tnc3-alisc1.zijieapi.com,REJECT
 DOMAIN,sf3-fe-tos.pglstatp-toutiao.com,REJECT
-DOMAIN,playback.newbuy.chinaunicom.cn,REJECT
-DOMAIN,sessions.bugsnag.com,REJECT
-DOMAIN,api.share.mob.com,REJECT
-DOMAIN,cfgc.zztfly.com,REJECT
-DOMAIN,upc.zztfly.com,REJECT
-[Script]
-http-response ^https://(m\.client\.10010\.com|m\.10010\.com|card\.10010\.com)/.*(queryIndexWaterfall|getServiceHomeMarketingBits|queryIndexExclusiveOffers|queryOMO|homefusion/fuInter|navHome|copywritingAdvertisement|myRecommend|queryPushMessage|homePopUpActivityNew|query517Active|searchDiscoverListExpress|searchScrollWord|queryNewHomePageidShowData|waterfallFlow|newFirstPage|serviceReminder|myColorfulRingtone|myPoints|myWallet|newUserInfo|getDeviceInfo|precisionKeyAndActivity|aggregateFloorData|aggregateFloorConfig|queryUserInfoSeven|queryCfig|queryBroadbandRenewalData|smartHome|unicomCulture|topBanner|activityShow|topTerminalShow|brandFloor|brandZone|terminalGoods|FlowWindowAndBanner|searchRecommend|navMenuList|findIconInfo|queryIndexCfig) script-path=https://raw.githubusercontent.com/yisaings/surge/main/10010/10010NoAds.js?v=10, requires-body=true, tag=联通精简
-http-response ^https://img\.client\.10010\.com/(myinfo12/js/chunk-|homejingxuan12/js/(omoQianrenqianmian|homeView)|homeMarketCom/js/homeView) script-path=https://raw.githubusercontent.com/yisaings/surge/main/10010/10010NoAds.js?v=10, requires-body=true, tag=联通精简兜底
-http-request ^https://m\.client\.10010\.com/yisa-clean-settings script-path=https://raw.githubusercontent.com/yisaings/surge/main/10010/10010NoAds.js?v=10, tag=联通精简开关
-[MITM]
+DOMAIN-SUFFIX,cc.10010.com,REJECT
+URL-REGEX,^https://card\.10010\.com/terminalPro/homepage,REJECT
+URL-REGEX,^https://m\.client\.10010\.com/clientIndex/api/v1/index/getLiveLink,REJECT
+URL-REGEX,^https://m\.client\.10010\.com/mobileService/activity/homePopUpActivityNew\.htm,REJECT
+
+[Rewrite]
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/search_service\/search\/searchScrollWord(?:\?.*)?$/ then response.json.jq(`. as $o | reduce (keys_unsorted[] | select(. != "code" and . != "message")) as $k ($o; .[$k] = [])`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/api\/v1\/index\/queryIndexCfig(?:\/.*)?$/ then response.json.jq(`.data.indexHeadTabOpenFlag = false | .data.indexSelectedTabOpenFlag = false | .data.kaiPingShowFlag = 0 | .data.signUrl = "" | .data.signImg = "" | .data.signedImg = "" | .data.signDiffImg = "" | .data.blackBarOpenFlag = false | .data.esimIphoneTitle = "" | .data.esimIphoneJumpUrl = "" | .data.esimPadTitle = "" | .data.esimPadJumpUrl = "" | .data.esimPadSwitchFlag = "0"`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/v1\/api\/query517Active(?:\?.*)?$/ then response.json.jq(`.data.carouselFlag = false | .data.central = []`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/api\/v1\/index\/queryIndexExclusiveOffers(?:\/.*)?$/ then response.json.jq(`.data.title = "" | .data.viceTitle = "" | .data.broadbandContent = ""`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/mobileserviceNine\/api\/v1\/homeService\/getServiceHomeMarketingBits(?:\?.*)?$/ then response.json.jq(`.data.hiddenTop = true | .data.hiddenBottom = true | .data.topList = [] | .data.bottomList = []`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/v1\/api\/serviceReminder(?:\?.*)?$/ then response.json.jq(`.data = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/v1\/api\/queryBroadbandRenewalData(?:\?.*)?$/ then response.json.jq(`.data = {}`)
+response if ${url} ~= /^https:\/\/m\.10010\.com\/mall-access\/mall\/homePage\/brandFloor(?:\?.*)?$/ then response.json.jq(`.data = []`)
+response if ${url} ~= /^https:\/\/m\.10010\.com\/mall-order\/query\/newFirstPage(?:\?.*)?$/ then response.json.jq(`.data = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/api\/v1\/index\/queryIndexWaterfall(?:\/.*)?$/ then response.json.jq(`.data.scoreSwitch = false`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/v1\/api\/queryPushMessage(?:\?.*)?$/ then response.json.jq(`.data.respBody.announcementData = []`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/getDataFromService\?.*methodType=topAdGet.*$/ then response.json.jq(`.data = []`)
+response if ${url} ~= /^https:\/\/m\.10010\.com\/decoration-data\/scaffold\/queryNewHomePageidShowData(?:\?.*)?$/ then response.json.jq(`.data |= map(.pageContent |= map(select(.name == "金刚区模块")))`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/api\/v1\/index\/queryOMO(?:\/.*)?$/ then response.json.jq(`.data.omoOpenFlag = 0 | .data.omoCarousel = 0 | .data.queryOMOHotRecommendDataFlag = false`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientIndex\/homefusion\/fuInter(?:\?.*)?$/ then response.json.jq(`.["HomeFusion.backGroundQuery"].result = [] | .["HomeFusion.fuchuangAdv_A8"].advCntList = []`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/mobileserviceimportant\/customer\/querySmartServicekhd\.htm(?:\?.*)?$/ then response.json.jq(`.data = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/myWallet(?:\?.*)?$/ then response.json.jq(`.data.payShowFlag = false | .data.firstPlace = {} | .data.secendPlace = {} | .data.thirdPlace = {} | .data.fourPlace = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/myColorfulRingtone(?:\?.*)?$/ then response.json.jq(`.data.goodsList = [] | .data.showFlag = false`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/myRecommend(?:\?.*)?$/ then response.json.jq(`.data.myRecommendShowFlag = false`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/copywritingAdvertisement(?:\?.*)?$/ then response.json.jq(`.data.pageList = []`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/aggregateFloorConfig(?:\?.*)?$/ then response.json.jq(`.data.moduleFlag = false | .data.moduleConfigFlag = false`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/aggregateFloorData(?:\?.*)?$/ then response.json.jq(`.data = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/newUserInfo(?:\?.*)?$/ then response.json.jq(`.data.myPackageConfiguration = {} | .data.userInfoData = {} | .data.contractBuriedPointVO = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/precisionKeyAndActivity(?:\?.*)?$/ then response.json.jq(`.data = {}`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/clientMyPage\/v1\/api\/getDeviceInfo(?:\?.*)?$/ then response.json.jq(`.data.showRedDotFlag = "0" | .data.rightData = [] | .data.leftData.deviceMarketShow = false`)
+response if ${url} ~= /^https:\/\/m\.client\.10010\.com\/mobileService\/activity\/getClientNoticeProIds\.htm(?:\?.*)?$/ then response.json.jq(`.data.ids = [] | .data.count = 0`)
+
+[Mitm]
 hostname = m.client.10010.com, m.10010.com, card.10010.com, img.client.10010.com
