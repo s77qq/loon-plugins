@@ -9,7 +9,7 @@ if (typeof $request !== "undefined") {
   const cookie = $persistentStore.read(KEY);
   if (!cookie) { $notification.post("Emby签到", "没抓到登录状态", "先打开一次网页"); $done(); }
   else {
-    $httpClient.post({ url: HOST + "/api/user/points/checkin", headers: { Cookie: cookie } }, (err, resp, data) => {
+    $httpClient.post({ url: HOST + "/api/user/points/checkin", headers: { Cookie: cookie, Origin: HOST, Referer: HOST + "/" } }, (err, resp, data) => {
       if (err) $notification.post("Emby签到", "请求失败", String(err));
       else {
         try {
