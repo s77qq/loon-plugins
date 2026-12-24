@@ -1,0 +1,17 @@
+#!name = 乐观 Emby 每日签到
+#!desc = 乐观 Emby 自动签到领积分，每天 09:00 后台静默运行；二选一：启用插件后用 Safari 打开 https://embyyh.dijia.de/ 登录一次自动抓 Cookie，或在插件参数里填账号和密码（Cookie 过期自动重登）
+#!author = s77qq
+#!homepage = https://github.com/s77qq/loon-plugins
+#!tag = 签到, Emby
+#!date = 2026-12-24
+
+[Argument]
+username = input,"",tag=账号（可选）,desc=不填则自动用浏览器抓取的 Cookie
+password = input,"",tag=密码（可选）,desc=与账号配合使用，Cookie 失效时自动重登
+
+[Script]
+http-request ^https?://embyyh\.dijia\.de/ script-path = https://raw.githubusercontent.com/s77qq/loon-plugins/main/leguan-checkin.js, requires-body = false, tag = 乐观抓Cookie, enable = true
+cron "0 0 9 * * *" script-path = https://raw.githubusercontent.com/s77qq/loon-plugins/main/leguan-checkin.js, argument = [{username},{password}], tag = 乐观每日签到, enable = true
+
+[MitM]
+hostname = embyyh.dijia.de
