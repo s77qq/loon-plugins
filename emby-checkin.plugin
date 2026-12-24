@@ -1,0 +1,11 @@
+#!name=Emby网页签到
+#!desc=打开一次 embyyh.dijia.de 自动抓登录状态，每天9点后随机1小时内自动签到
+#!author=小Q
+#!homepage=https://github.com/s77qq/loon-plugins
+
+[Script]
+http-request ^https://embyyh\.dijia\.de/ script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/emby-checkin.js, tag=Emby抓登录
+cron "0 9 * * *" script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/emby-checkin.js, tag=Emby每日签到
+
+[MitM]
+hostname = embyyh.dijia.de
