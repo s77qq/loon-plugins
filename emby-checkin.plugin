@@ -1,5 +1,5 @@
 #!name=Emby网页签到
-#!desc=打开一次 embyyh.dijia.de 自动抓登录状态，每天9点后随机1小时内自动签到
+#!desc=打开一次 embyyh.dijia.de 自动抓登录状态，每天9点自动签到
 #!author=小Q
 #!homepage=https://github.com/s77qq/loon-plugins
 
