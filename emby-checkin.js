@@ -3,7 +3,7 @@ const KEY = "emby_checkin_cookie";
 const HOST = "https://embyyh.dijia.de";
 if (typeof $request !== "undefined") {
   const c = $request.headers["Cookie"] || $request.headers["cookie"];
-  if (c) { $persistentStore.write(c, KEY); }
+  if (c) { const old=$persistentStore.read(KEY); $persistentStore.write(c, KEY); if (old!==c) $notification.post("Emby签到","登录状态已抓到","明天9点后随机签"); }
   $done({});
 } else {
   const cookie = $persistentStore.read(KEY);
