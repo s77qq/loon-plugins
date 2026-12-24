@@ -9,7 +9,7 @@ if (typeof $request !== "undefined") {
   const cookie = $persistentStore.read(KEY);
   if (!cookie) { $notification.post("Emby签到", "没抓到登录状态", "先打开一次 embyyh.dijia.de 网页"); $done(); }
   else {
-     const now=new Date(); const delay=(now.getHours()===9)?Math.floor(Math.random()*3600):0;
+     const delay = Math.floor(Math.random() * 3600);
     setTimeout(() => {
       $httpClient.post({ url: HOST + "/api/user/points/checkin", headers: { Cookie: cookie } }, (err, resp, data) => {
         if (err) { $notification.post("Emby签到", "请求失败", String(err)); }
