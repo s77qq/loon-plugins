@@ -42,6 +42,7 @@ async function main() {
                 {"name": "APP端", "node": "amap", "channel": "amap", "actID": "5DRBxfzndQq", "playID": "5DRBxfFiaXN"}
     ];
     for (const index of list) {
+        if (await replayCaptured('do_sign')) { await memberCard(index); continue; }
         await memberCard(index);
         if (await checkIn(index)) {
             await signIn(index);
@@ -96,7 +97,21 @@ function getReq(l) {
 }
 
 //福利中心真接口回查（2026-12-25 实测）
+async function replayCaptured(kind) {
+    const cap = $.toObj($.getdata('GD_Cap_' + kind) || '');
+    if (!cap || !cap.url || !cap.body) return false;
+    const res = await httpRequest({url: cap.url, body: cap.body, headers: cap.headers});
+    $.log(`重放${kind}: ${$.toStr(res).slice(0,300)}`);
+    if (res && (res.code == '1' || /已签|already/i.test(res.message || ''))) { pushMsg(`APP端->${kind}重放: ${res.message || '成功'}`); return true; }
+    return false;
+}
 async function memberCard(list) {
+    const cap = $.toObj($.getdata('GD_Cap_member-card') || '');
+    if (cap && cap.url && cap.body) {
+        const res = await httpRequest({url: cap.url, body: cap.body, headers: cap.headers});
+        $.log(`${list.name}->member-card重放: ${$.toStr(res).slice(0,300)}`);
+        if (res && res.code == '1') return res;
+    }
     list.addbody = {};
     list.url = 'https://m5-zb.amap.com/ws/vip/marketing-center/member-card?';
     const res = await httpRequest(getReq(list));
@@ -140,6 +155,12 @@ async function signIn(list) {
 
 function getToken() {
     if (!$request || $request.method === 'OPTIONS') return;
+    const capKind = /member-card/.test($request.url) ? 'member-card' : /daily_sign\/do_sign/.test($request.url) ? 'do_sign' : /car-place\/show/.test($request.url) ? 'show' : '';
+    if (capKind && $request.body) {
+        $.setdata($.toStr({url: $request.url, body: $request.body, headers: $request.headers, ts: Date.now()}), 'GD_Cap_' + capKind);
+        $.msg($.name, `已抓${capKind}真请求`, '定时将重放此请求');
+        return;
+    }
     let abc = {}, mark = '';
     if (/\/common\/(alipaymini|wxmini)\?_ENCRYPT=/.test($request.url)) {
         let encryptedData = $request.url.split("_ENCRYPT=")[1].split("&")[0];
