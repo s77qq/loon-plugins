@@ -3,6 +3,7 @@
 自动签到 地图APP/微信小程序、支付宝小程序
 2024-06-27 重写代码
 2026-01-03 例行更新
+2026-12-25 改打福利中心 member-card 接口并回查验证
 
 测试 Quantumult-X, loon, Shadowsrocket, Surge(超时写长点例如200), node, 其他自测
 获取Cookie方法 ，QX开重写，进入【高德地图/微信/支付宝 小程序[高德打车]，打车，福利中心】，任意一端获取成功即可3端签到
@@ -41,12 +42,16 @@ async function main() {
                 {"name": "APP端", "node": "amap", "channel": "amap", "actID": "5DRBxfzndQq", "playID": "5DRBxfFiaXN"}
     ];
     for (const index of list) {
+        await memberCard(index);
         if (await checkIn(index)) {
-            await signIn(index)
+            await signIn(index);
+            const after = await memberCard(index);
+            pushMsg(`${listName(index)}->福利中心回查: code=${after?.code ?? '?'} ${after?.message || ''}`);
         }
     }
 }
 
+function listName(l){return l.name}
 function getQuery(l) {
     const xck = RSA_Public_Encrypt(l.key);
     const _in = Encrypt_Body(Json2Form({"channel": l.channel, "sign": l.sign}), l.key);
@@ -90,6 +95,14 @@ function getReq(l) {
     return {url, body, headers};
 }
 
+//福利中心真接口回查（2026-12-25 实测）
+async function memberCard(list) {
+    list.addbody = {};
+    list.url = 'https://m5-zb.amap.com/ws/vip/marketing-center/member-card?';
+    const res = await httpRequest(getReq(list));
+    $.log(`${list.name}->member-card: ${$.toStr(res).slice(0,500)}`);
+    return res;
+}
 //查询
 async function checkIn(list) {
     list.addbody = {"playTypes": "dailySign", "playIDs": list.playID};
