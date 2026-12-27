@@ -102,7 +102,7 @@ async function replayCaptured(kind) {
     if (!cap || !cap.url || !cap.body) return false;
     const res = await httpRequest({url: cap.url, body: cap.body, headers: cap.headers});
     $.log(`重放${kind}: ${$.toStr(res).slice(0,300)}`);
-    if (res && (res.code == '1' || /已签|already/i.test(res.message || ''))) { pushMsg(`APP端->${kind}重放: ${res.message || '成功'}`); return true; }
+    if (res && (res.code == '1' || res.code == '102002' || /已签|签过|already/i.test(res.message || ''))) { pushMsg(`福利中心${/签过|已签/.test(res.message || '') ? '今天已经签过了' : '签到成功'}`); return true; }
     return false;
 }
 async function memberCard(list) {
