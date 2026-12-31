@@ -29,7 +29,7 @@ hostname = *.amap.com
 ====================================
  */
 
-const VERSION = "v20261231";
+const VERSION = "v20261231.1";
 if (typeof setTimeout === "undefined") { globalThis.setTimeout = function(fn){ try{fn();}catch(e){} return 0; }; }
 const $ = new Env("高德地图签到");
 const _key = 'GD_Val';
@@ -170,7 +170,7 @@ function findField(obj, keys){
 }
 function mergeCredFromCap(){
     try {
-        const cap = getCap('do_sign') || getCap('show');
+        const cap = getCap('do_sign') || getCap('show') || getCap('member-card');
         if (!cap || !cap.url) return;
         const old = $.toObj($.getdata(_key) || '') || {};
         const adiu = (cap.url.match(/[?&]adiu=([^&]+)/) || [])[1];
@@ -191,9 +191,27 @@ function getToken() {
     if (capKind && $request.body) {
         $.setdata($.toStr({url: $request.url, body: $request.body, headers: $request.headers, ts: Date.now()}), 'GD_Cap_' + capKind);
         mergeCredFromCap();
-        if (capKind === 'do_sign' && $.getdata('GD_Notified_do_sign') !== VERSION) {
-            $.setdata(VERSION, 'GD_Notified_do_sign');
-            $.msg($.name, `签到请求已抓到（${VERSION}）`, '以后抓取不再弹通知，明早8点自动签');
+        // 从响应里补 userId/adiu 并合并凭证（旧版在这里提前 return，凭证齐通知永远走不到）
+        try {
+            const resp = $.toObj(($response && $response.body) || '');
+            const uid = findField(resp, ['uid', 'userId', 'userid']);
+            const adiu2 = findField(resp, ['adiu', 'deviceId']);
+            if (uid || adiu2) {
+                const old = $.toObj($.getdata(_key) || '') || {};
+                if (uid) old.userId = uid;
+                if (adiu2 && !old.adiu) old.adiu = adiu2;
+                $.setdata($.toStr(old), _key);
+            }
+        } catch(e) {}
+        const cred = $.toObj($.getdata(_key) || '') || {};
+        const complete = cred.userId && cred.adiu && cred.sessionid;
+        if (complete && $.getdata('GD_Notified_cred') !== VERSION) {
+            $.setdata(VERSION, 'GD_Notified_cred');
+            $.msg($.name, `签到凭证已齐（${VERSION}）`, '明早8点自动签，以后抓取不再弹通知');
+        } else if (!complete && $.getdata('GD_Notified_cap') !== VERSION) {
+            $.setdata(VERSION, 'GD_Notified_cap');
+            const miss = [!cred.userId && 'userId', !cred.adiu && 'adiu', !cred.sessionid && 'sessionid'].filter(Boolean).join('/');
+            $.msg($.name, `请求已抓到（${VERSION}）`, `还缺 ${miss}，明早8点先试自动签`);
         }
         return;
     }
