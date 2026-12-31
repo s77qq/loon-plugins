@@ -29,7 +29,7 @@ hostname = *.amap.com
 ====================================
  */
 
-const VERSION = "v20261231.1";
+const VERSION = "v20261231.2";
 if (typeof setTimeout === "undefined") { globalThis.setTimeout = function(fn){ try{fn();}catch(e){} return 0; }; }
 const $ = new Env("高德地图签到");
 const _key = 'GD_Val';
@@ -179,6 +179,8 @@ function mergeCredFromCap(){
         const merged = {...old};
         if (adiu) merged.adiu = adiu;
         if (sessionid) merged.sessionid = sessionid;
+        const uid = (cap.url.match(/[?&](?:uid|userId)=([^&]+)/) || [])[1] || h['uid'] || h['userid'];
+        if (uid && !merged.userId) merged.userId = uid;
         $.setdata($.toStr(merged), _key);
         if (!$.adiu) $.adiu = merged.adiu;
         if (!$.sessionid) $.sessionid = merged.sessionid;
