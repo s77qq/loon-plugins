@@ -4,13 +4,13 @@
 
 [Script]
 
-http-response ^https://(m5(-zb)?|dache)\.amap\.com/(ws/yuece/(act|openapi/activity/current)/query|common/(alipaymini|wxmini)\?_ENCRYPT=) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.5, requires-body=true, tag=高德抓凭证
+http-response ^https://(m5(-zb)?|dache)\.amap\.com/(ws/yuece/(act|openapi/activity/current)/query|common/(alipaymini|wxmini)\?_ENCRYPT=) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.6, requires-body=true, tag=高德抓凭证
 
-http-request ^https://m5-zb\.amap\.com/ws/(vip/marketing-center/member-card|car-place/(show|activity/daily_sign/do_sign)) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.5, requires-body=true, tag=高德抓真请求
+http-request ^https://m5-zb\.amap\.com/ws/(vip/marketing-center/member-card|car-place/(show|activity/daily_sign/do_sign)) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.6, requires-body=true, tag=高德抓真请求
 
-cron "0 8 * * *" script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.5, tag=高德打车签到
+cron "0 8 * * *" script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.6, tag=高德打车签到
 
-http-response ^https://m5-zb\.amap\.com/ws/(vip/marketing-center/member-card|car-place/show|boss/order/car/personal_center_page_info) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.5, requires-body=true, tag=高德抓userId
+http-response ^https://m5-zb\.amap\.com/ws/(vip/marketing-center/member-card|car-place/show|boss/order/car/personal_center_page_info) script-path=https://raw.githubusercontent.com/s77qq/loon-plugins/main/gaode-signin.js?v=20261231.6, requires-body=true, tag=高德抓userId
 
 [MITM]
 

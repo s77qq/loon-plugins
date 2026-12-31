@@ -29,7 +29,7 @@ hostname = *.amap.com
 ====================================
  */
 
-const VERSION = "v20261231.5";
+const VERSION = "v20261231.6";
 if (typeof setTimeout === "undefined") { globalThis.setTimeout = function(fn){ try{fn();}catch(e){} return 0; }; }
 const $ = new Env("高德地图签到");
 const _key = 'GD_Val';
@@ -195,7 +195,7 @@ function uidFromText(text){
     return m ? m[1] : undefined;
 }
 
-// ---- 诊断版 v20261231.5：只记录响应键名结构，绝不记录任何值 ----
+// ---- 诊断 v20261231.6：键名结构存持久化+缺userId时限频重弹，绝不记录任何值 ----
 function keyStructure(obj, depth){
     depth = depth || 0;
     if (depth > 4 || !obj || typeof obj !== 'object') return '';
@@ -216,9 +216,13 @@ function diagResponseKeys(){
         if (!resp || typeof resp !== 'object') { $.log(`[诊断 ${VERSION}] ${kind} 响应非JSON 长度=${String($response.body).length}`); return; }
         const struct = keyStructure(resp);
         $.log(`[诊断 ${VERSION}] ${kind} 键名结构: ${struct.slice(0, 2000)}`);
+        $.setdata(struct.slice(0, 2000), 'GD_DiagKeys_' + kind);
+        const credNow = $.toObj($.getdata(_key) || '') || {};
+        const lastDiag = Number($.getdata('GD_DiagTs_' + kind) || 0);
         const notifyKey = VERSION + '-' + $.time('yyyyMMdd') + '-' + kind;
-        if ($.getdata('GD_Diag_' + kind) !== notifyKey) {
+        if ($.getdata('GD_Diag_' + kind) !== notifyKey || (!credNow.userId && Date.now() - lastDiag > 5 * 60 * 1000)) {
             $.setdata(notifyKey, 'GD_Diag_' + kind);
+            $.setdata(String(Date.now()), 'GD_DiagTs_' + kind);
             const top = Object.keys(resp).join('/');
             const content = resp.content && typeof resp.content === 'object' ? ' content键:' + Object.keys(resp.content).join('/') : '';
             const data = resp.data && typeof resp.data === 'object' ? ' data键:' + Object.keys(resp.data).slice(0,20).join('/') : '';
