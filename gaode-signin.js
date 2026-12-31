@@ -29,7 +29,7 @@ hostname = *.amap.com
 ====================================
  */
 
-const VERSION = "v20261231.2";
+const VERSION = "v20261231.4";
 if (typeof setTimeout === "undefined") { globalThis.setTimeout = function(fn){ try{fn();}catch(e){} return 0; }; }
 const $ = new Env("高德地图签到");
 const _key = 'GD_Val';
@@ -165,7 +165,7 @@ async function constructedSign(list, state){
 function findField(obj, keys){
     if (!obj || typeof obj !== 'object') return undefined;
     for (const k of keys) if (obj[k]) return obj[k];
-    for (const v of Object.values(obj)) { const r = findField(v, keys); if (r) return r; }
+    for (const v of Object.values(obj)) { const r = findField(typeof v === 'string' && v.trim().startsWith('{') ? $.toObj(v) : v, keys); if (r) return r; }
     return undefined;
 }
 function mergeCredFromCap(){
@@ -179,13 +179,20 @@ function mergeCredFromCap(){
         const merged = {...old};
         if (adiu) merged.adiu = adiu;
         if (sessionid) merged.sessionid = sessionid;
-        const uid = (cap.url.match(/[?&](?:uid|userId)=([^&]+)/) || [])[1] || h['uid'] || h['userid'];
+        const uid = (cap.url.match(/[?&](?:uid|userId|user_id|memberId)=([^&]+)/) || [])[1] || h['uid'] || h['userid'] || ((cap.body || '').match(/(?:^|[&"'])(?:uid|userId|user_id|memberId)["']?\s*[:=]\s*["']?([A-Za-z0-9_-]{4,})/) || [])[1];
         if (uid && !merged.userId) merged.userId = uid;
         $.setdata($.toStr(merged), _key);
         if (!$.adiu) $.adiu = merged.adiu;
         if (!$.sessionid) $.sessionid = merged.sessionid;
         if (!$.userId) $.userId = merged.userId;
     } catch(e) {}
+}
+
+const UID_KEYS = ['uid', 'userId', 'userid', 'user_id', 'memberId', 'member_id', 'accountId', 'account_id', 'amapUid', 'amapUserId'];
+function uidFromText(text){
+    if (!text || typeof text !== 'string') return undefined;
+    const m = text.match(/"(?:uid|userId|userid|user_id|memberId|member_id|accountId|account_id|amapUid|amapUserId)"\s*:\s*"?([A-Za-z0-9_-]{4,})"?/);
+    return m ? m[1] : undefined;
 }
 function getToken() {
     if (!$request || $request.method === 'OPTIONS') return;
@@ -196,7 +203,7 @@ function getToken() {
         // 从响应里补 userId/adiu 并合并凭证（旧版在这里提前 return，凭证齐通知永远走不到）
         try {
             const resp = $.toObj(($response && $response.body) || '');
-            const uid = findField(resp, ['uid', 'userId', 'userid']);
+            const uid = findField(resp, UID_KEYS) || uidFromText(($response && $response.body) || '');
             const adiu2 = findField(resp, ['adiu', 'deviceId']);
             if (uid || adiu2) {
                 const old = $.toObj($.getdata(_key) || '') || {};
@@ -207,11 +214,12 @@ function getToken() {
         } catch(e) {}
         const cred = $.toObj($.getdata(_key) || '') || {};
         const complete = cred.userId && cred.adiu && cred.sessionid;
-        if (complete && $.getdata('GD_Notified_cred') !== VERSION) {
-            $.setdata(VERSION, 'GD_Notified_cred');
-            $.msg($.name, `签到凭证已齐（${VERSION}）`, '明早8点自动签，以后抓取不再弹通知');
-        } else if (!complete && $.getdata('GD_Notified_cap') !== VERSION) {
-            $.setdata(VERSION, 'GD_Notified_cap');
+        const notifyKey = VERSION + '-' + $.time('yyyyMMdd');
+        if (complete && $.getdata('GD_Notified_cred') !== notifyKey) {
+            $.setdata(notifyKey, 'GD_Notified_cred');
+            $.msg($.name, `签到凭证已齐（${VERSION}）`, '明早8点自动签，今天抓取不再弹通知');
+        } else if (!complete && $.getdata('GD_Notified_cap') !== notifyKey) {
+            $.setdata(notifyKey, 'GD_Notified_cap');
             const miss = [!cred.userId && 'userId', !cred.adiu && 'adiu', !cred.sessionid && 'sessionid'].filter(Boolean).join('/');
             $.msg($.name, `请求已抓到（${VERSION}）`, `还缺 ${miss}，明早8点先试自动签`);
         }
@@ -228,7 +236,7 @@ function getToken() {
         mark = '小程序';
     }else {
         let responseData = $.toObj($response.body);
-        abc.userId = findField(responseData, ['uid', 'userId', 'userid']);
+        abc.userId = findField(responseData, UID_KEYS) || uidFromText($response.body || '');
         abc.adiu = findField(responseData, ['adiu', 'deviceId']);
         let headers = ObjectKeys2LowerCase($request.headers);
         abc.sessionid = headers['sessionid'] || headers['cookie']?.split("sessionid=")[1]?.split(";")[0];
@@ -238,12 +246,17 @@ function getToken() {
     const oldCk = $.toObj($.getdata(_key) || '') || {};
     const merged = {...oldCk};
     for (const k of ['userId', 'adiu', 'sessionid']) if (abc[k]) merged[k] = abc[k];
-    if (merged.sessionid && merged.sessionid.length > 30) {
+    if (merged.userId || merged.adiu || (merged.sessionid && merged.sessionid.length > 30)) {
         $.setdata($.toStr(merged), _key);
-        const complete = merged.userId && merged.adiu;
-        if (complete && $.getdata('GD_Notified_cred') !== VERSION) {
-            $.setdata(VERSION, 'GD_Notified_cred');
-            $.msg($.name, `签到凭证已齐（${VERSION}）`, '明早8点自动签');
+        const complete = merged.userId && merged.adiu && merged.sessionid;
+        const notifyKey = VERSION + '-' + $.time('yyyyMMdd');
+        if (complete && $.getdata('GD_Notified_cred') !== notifyKey) {
+            $.setdata(notifyKey, 'GD_Notified_cred');
+            $.msg($.name, `签到凭证已齐（${VERSION}）`, '明早8点自动签，今天抓取不再弹通知');
+        } else if (!complete && $.getdata('GD_Notified_cap') !== notifyKey) {
+            $.setdata(notifyKey, 'GD_Notified_cap');
+            const miss = [!merged.userId && 'userId', !merged.adiu && 'adiu', !merged.sessionid && 'sessionid'].filter(Boolean).join('/');
+            $.msg($.name, `请求已抓到（${VERSION}）`, `还缺 ${miss}，明早8点先试自动签`);
         }
     }
 }
