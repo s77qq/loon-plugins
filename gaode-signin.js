@@ -29,7 +29,7 @@ hostname = *.amap.com
 ====================================
  */
 
-const VERSION = "v20261231.4";
+const VERSION = "v20261231.5";
 if (typeof setTimeout === "undefined") { globalThis.setTimeout = function(fn){ try{fn();}catch(e){} return 0; }; }
 const $ = new Env("高德地图签到");
 const _key = 'GD_Val';
@@ -194,8 +194,41 @@ function uidFromText(text){
     const m = text.match(/"(?:uid|userId|userid|user_id|memberId|member_id|accountId|account_id|amapUid|amapUserId)"\s*:\s*"?([A-Za-z0-9_-]{4,})"?/);
     return m ? m[1] : undefined;
 }
+
+// ---- 诊断版 v20261231.5：只记录响应键名结构，绝不记录任何值 ----
+function keyStructure(obj, depth){
+    depth = depth || 0;
+    if (depth > 4 || !obj || typeof obj !== 'object') return '';
+    if (Array.isArray(obj)) return '[' + obj.length + ']' + (obj.length && typeof obj[0] === 'object' ? keyStructure(obj[0], depth+1) : '');
+    const parts = Object.keys(obj).slice(0, 60).map(k => {
+        const v = obj[k];
+        if (v && typeof v === 'object') return k + keyStructure(v, depth+1);
+        return k + ':' + (v === null ? 'null' : typeof v);
+    });
+    return '{' + parts.join(',') + '}';
+}
+function diagResponseKeys(){
+    try {
+        if (typeof $response === 'undefined' || !$response || !$response.body) return;
+        const url = ($request && $request.url) || '';
+        const kind = /yuece/.test(url) ? 'yuece' : /member-card/.test(url) ? 'member-card' : /car-place\/show/.test(url) ? 'show' : /personal_center/.test(url) ? 'personal' : /(alipaymini|wxmini)/.test(url) ? 'mini' : 'other';
+        const resp = $.toObj($response.body);
+        if (!resp || typeof resp !== 'object') { $.log(`[诊断 ${VERSION}] ${kind} 响应非JSON 长度=${String($response.body).length}`); return; }
+        const struct = keyStructure(resp);
+        $.log(`[诊断 ${VERSION}] ${kind} 键名结构: ${struct.slice(0, 2000)}`);
+        const notifyKey = VERSION + '-' + $.time('yyyyMMdd') + '-' + kind;
+        if ($.getdata('GD_Diag_' + kind) !== notifyKey) {
+            $.setdata(notifyKey, 'GD_Diag_' + kind);
+            const top = Object.keys(resp).join('/');
+            const content = resp.content && typeof resp.content === 'object' ? ' content键:' + Object.keys(resp.content).join('/') : '';
+            const data = resp.data && typeof resp.data === 'object' ? ' data键:' + Object.keys(resp.data).slice(0,20).join('/') : '';
+            $.msg($.name, `诊断键名 ${kind}（${VERSION}）`, (`顶层:${top}${content}${data}`).slice(0, 300));
+        }
+    } catch(e) { $.log('[诊断] 出错 ' + (e && e.message)); }
+}
 function getToken() {
     if (!$request || $request.method === 'OPTIONS') return;
+    diagResponseKeys();
     const capKind = /member-card/.test($request.url) ? 'member-card' : /daily_sign\/do_sign/.test($request.url) ? 'do_sign' : /car-place\/show/.test($request.url) ? 'show' : '';
     if (capKind && $request.body) {
         $.setdata($.toStr({url: $request.url, body: $request.body, headers: $request.headers, ts: Date.now()}), 'GD_Cap_' + capKind);
