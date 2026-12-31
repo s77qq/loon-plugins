@@ -29,7 +29,7 @@ hostname = *.amap.com
 ====================================
  */
 
-const VERSION = "v20261228";
+const VERSION = "v20261231";
 if (typeof setTimeout === "undefined") { globalThis.setTimeout = function(fn){ try{fn();}catch(e){} return 0; }; }
 const $ = new Env("高德地图签到");
 const _key = 'GD_Val';
@@ -39,7 +39,8 @@ $.messages = [];
 
 async function main() {
     intRSA(), intCryptoJS();
-    const list = {"name": "APP端", "node": "amap", "channel": "amap", "actID": "5DRBxfzndQq", "playID": "5DRBxfFiaXN"};
+    const list = {"name": "APP端", "node": "Amap", "channel": "amap", "actID": "5DRBxfzndQq", "playID": "5DRBxfFiaXN"};
+    mergeCredFromCap();
     // 1) 先查今天状态（真请求 show 优先，构造查询兜底）
     let state = await queryToday(list);
     if (state && state.isSign) { pushMsg(`福利中心今天已经签过了（${VERSION}）`); return; }
@@ -56,7 +57,7 @@ async function main() {
         if (signed === 'already') { pushMsg(`福利中心今天已经签过了（${VERSION}）`); return; }
         pushMsg(`签到请求已发，福利中心回查还没确认，请打开福利中心看一眼（${VERSION}）`); return;
     }
-    pushMsg(`今天没签上，请打开福利中心手动签一次，点签到按钮能刷新真请求（${VERSION}）`);
+    pushMsg(`今天没签上（${$.lastFail || '原因未知'}），请打开福利中心手动签一次（${VERSION}）`);
 }
 
 function listName(l){return l.name}
@@ -95,11 +96,12 @@ function getReq(l) {
         "sign": l.sign
     };
     body = 'in=' + encodeURIComponent(Encrypt_Body(Json2Form(body), l.key));
-    headers = {
+    const capH = (getCap('do_sign') || {}).headers || {};
+    headers = {...capH,
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 amap/12.13.1.2034 AliApp(amap/12.13.1.2034) NetType/WiFi',
         'sessionid': $.sessionid
     };
+    delete headers['content-length']; delete headers['Content-Length']; delete headers.host; delete headers.Host;
     return {url, body, headers};
 }
 
@@ -135,9 +137,9 @@ async function queryToday(list){
     // 构造查询兜底（旧接口曾返回202，失败就返回null，不贴原始响应）
     try {
         list.addbody = {"playTypes": "dailySign", "playIDs": list.playID};
-        list.url = 'https://m5-zb.amap.com/ws/car-place/show?';
+        list.url = 'https://m5.amap.com/ws/car-place/show?';
         const res = await httpRequest(getReq(list));
-        $.log(`构造查询show: code=${res?.code ?? '?'}`);
+        $.log(`构造查询show: code=${res?.code ?? '?'}`); if (!parseToday(res)) $.lastFail = `查询code=${res?.code ?? '?'}`;
         return parseToday(res);
     } catch(e) { return null; }
 }
@@ -147,27 +149,52 @@ async function replayDoSign(){
     const res = await replayCap('do_sign');
     const t = signText(res);
     if (t) return t;
-    $.log(`do_sign重放未成功 code=${res?.code ?? '?'}`);
+    $.log(`do_sign重放未成功 code=${res?.code ?? '?'}`); $.lastFail = `重放code=${res?.code ?? '?'} ${(res && (res.message || res.cnMessage)) || ''}`.trim();
     return false;
 }
 async function constructedSign(list, state){
     try {
         list.addbody = {playID: list.playID, signTerm: state.signTerm, signType: "1", signDay: state.signDay, div: ""};
-        list.url = 'https://m5-zb.amap.com/ws/car-place/activity/daily_sign/do_sign?';
+        list.url = 'https://m5.amap.com/ws/alice/activity/daily_sign/do_sign?';
         const res = await httpRequest(getReq(list));
         $.log(`构造签到: code=${res?.code ?? '?'}`);
         return signText(res) || false;
     } catch(e) { return false; }
 }
 
+function findField(obj, keys){
+    if (!obj || typeof obj !== 'object') return undefined;
+    for (const k of keys) if (obj[k]) return obj[k];
+    for (const v of Object.values(obj)) { const r = findField(v, keys); if (r) return r; }
+    return undefined;
+}
+function mergeCredFromCap(){
+    try {
+        const cap = getCap('do_sign') || getCap('show');
+        if (!cap || !cap.url) return;
+        const old = $.toObj($.getdata(_key) || '') || {};
+        const adiu = (cap.url.match(/[?&]adiu=([^&]+)/) || [])[1];
+        const h = ObjectKeys2LowerCase(cap.headers || {});
+        const sessionid = h['sessionid'] || h['cookie']?.split("sessionid=")[1]?.split(";")[0];
+        const merged = {...old};
+        if (adiu) merged.adiu = adiu;
+        if (sessionid) merged.sessionid = sessionid;
+        $.setdata($.toStr(merged), _key);
+        if (!$.adiu) $.adiu = merged.adiu;
+        if (!$.sessionid) $.sessionid = merged.sessionid;
+        if (!$.userId) $.userId = merged.userId;
+    } catch(e) {}
+}
 function getToken() {
     if (!$request || $request.method === 'OPTIONS') return;
     const capKind = /member-card/.test($request.url) ? 'member-card' : /daily_sign\/do_sign/.test($request.url) ? 'do_sign' : /car-place\/show/.test($request.url) ? 'show' : '';
     if (capKind && $request.body) {
-        const old = $.toObj($.getdata('GD_Cap_' + capKind) || '');
-        const changed = !old || old.url !== $request.url || old.body !== $request.body;
         $.setdata($.toStr({url: $request.url, body: $request.body, headers: $request.headers, ts: Date.now()}), 'GD_Cap_' + capKind);
-        if (changed) $.msg($.name, `已抓${capKind}真请求（${VERSION}）`, '还没验证，明早8点自动重放');
+        mergeCredFromCap();
+        if (capKind === 'do_sign' && $.getdata('GD_Notified_do_sign') !== VERSION) {
+            $.setdata(VERSION, 'GD_Notified_do_sign');
+            $.msg($.name, `签到请求已抓到（${VERSION}）`, '以后抓取不再弹通知，明早8点自动签');
+        }
         return;
     }
     let abc = {}, mark = '';
@@ -181,16 +208,23 @@ function getToken() {
         mark = '小程序';
     }else {
         let responseData = $.toObj($response.body);
-        abc.userId = responseData.content.uid;
-        abc.adiu = responseData.content.adiu;
+        abc.userId = findField(responseData, ['uid', 'userId', 'userid']);
+        abc.adiu = findField(responseData, ['adiu', 'deviceId']);
         let headers = ObjectKeys2LowerCase($request.headers);
         abc.sessionid = headers['sessionid'] || headers['cookie']?.split("sessionid=")[1]?.split(";")[0];
+        if (!abc.adiu) abc.adiu = ($request.url.match(/[?&]adiu=([^&]+)/) || [])[1];
         mark = 'Cookie';
     }
-    if (abc.sessionid && abc.sessionid.length > 30) {
-        const oldCk = $.toObj($.getdata(_key) || '');
-        $.setdata($.toStr(abc), _key);
-        if (!oldCk || oldCk.sessionid !== abc.sessionid) $.msg($.name, `签到凭证已更新（${VERSION}）`, '不用重抓，明早8点自动签');
+    const oldCk = $.toObj($.getdata(_key) || '') || {};
+    const merged = {...oldCk};
+    for (const k of ['userId', 'adiu', 'sessionid']) if (abc[k]) merged[k] = abc[k];
+    if (merged.sessionid && merged.sessionid.length > 30) {
+        $.setdata($.toStr(merged), _key);
+        const complete = merged.userId && merged.adiu;
+        if (complete && $.getdata('GD_Notified_cred') !== VERSION) {
+            $.setdata(VERSION, 'GD_Notified_cred');
+            $.msg($.name, `签到凭证已齐（${VERSION}）`, '明早8点自动签');
+        }
     }
 }
 
